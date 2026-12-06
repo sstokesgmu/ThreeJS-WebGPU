@@ -6,7 +6,7 @@ import { mx_bilerp_1 } from 'three/src/nodes/materialx/MaterialXNoise.js'
  * Base
  */
 // Canvas
-const canvas = document.querySelector('canvas.webgl')
+const canvas = document.querySelector('canvas.threejs')
 
 // Scene
 const scene = new THREE.Scene()
