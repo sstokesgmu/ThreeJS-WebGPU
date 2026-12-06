@@ -1,5 +1,5 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import * as THREE from 'three'
+import * as THREE from 'three/webgpu'
 import { mx_bilerp_1 } from 'three/src/nodes/materialx/MaterialXNoise.js'
 
 /**
@@ -13,6 +13,10 @@ const scene = new THREE.Scene()
 
 // Loaders
 const textureLoader = new THREE.TextureLoader()
+
+
+
+
 
 /**
  * Sizes
@@ -55,7 +59,9 @@ controls.enableDamping = true
 /**
  * Renderer
  */
-const renderer = new THREE.WebGLRenderer({
+
+
+const renderer = new THREE.WebGPURenderer({
     canvas: canvas,
     antialias: true
 })
@@ -127,9 +133,7 @@ const tick = () =>
 
     // Render
     renderer.render(scene, camera)
-
-    // Call tick again on the next frame
-    window.requestAnimationFrame(tick)
 }
 
-tick()
+renderer.setAnimationLoop(tick);
+console.log(renderer.backend);
