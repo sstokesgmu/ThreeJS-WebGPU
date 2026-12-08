@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-
+import { float, vec3 } from 'three/tsl'
 /**
  * Base
  */
@@ -87,7 +87,14 @@ renderer.setClearColor(0x111111)
 {
     const geometry = new THREE.TorusKnotGeometry(0.5, 0.24, 128, 32)
     
-    const material = new THREE.MeshStandardMaterial()
+    const material = new THREE.MeshStandardNodeMaterial({
+      color: 0xff0000,
+      metalness: 0.1,
+      roughness: 0.8
+  })
+
+    material.colorNode = vec3(.5, .3, .75);
+    material.roughnessNode = float(0);
     
     const mesh = new THREE.Mesh(geometry, material)
     mesh.castShadow = true
