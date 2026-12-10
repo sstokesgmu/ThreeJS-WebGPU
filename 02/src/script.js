@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { float, vec3 } from 'three/tsl'
+import { positionLocal, time, checker, uv, float, vec3, vec2, sin } from 'three/tsl'
 /**
  * Base
  */
@@ -93,9 +93,14 @@ renderer.setClearColor(0x111111)
       roughness: 0.8
   })
 
-    material.colorNode = vec3(.5, .3, .75);
-    material.roughnessNode = float(0);
-    
+    const pattern = checker(uv().add(time.mul(0.05)).mul(vec2(40,5)))
+
+    material.colorNode = vec3(pattern, .2, .8);
+    material.roughnessNode = pattern;   
+
+
+    const offset = sin(time.add(positionLocal.y.mul(3)).mul(0.4))
+    material.positionNode = positionLocal.add(vec3(0,0,offset))
     const mesh = new THREE.Mesh(geometry, material)
     mesh.castShadow = true
     mesh.receiveShadow = true
