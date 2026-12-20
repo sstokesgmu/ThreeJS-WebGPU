@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { uv } from 'three/tsl'
+import { uv, sin, time, mul, add, remap, hash, rand, vec3, mx_noise_float, mx_noise_vec3, positionWorld, positionLocal, rotate} from 'three/tsl'
 
 /**
  * Base
@@ -79,6 +79,20 @@ renderer.setClearColor(0x111111)
     const fade = uv().sub(0.5).length().smoothstep(0.5, 0.2)
     material.opacityNode = fade
 
+    //* Playing with Time  */
+    //material.colorNode = time.sin().mul(0.5).add(0.5)
+    //material.colorNode = time.sin().remap(-1, 1, 0, 1)
+    
+    //** Playing with psuedo random number generators */
+    //const pattern = hash(uv().x.mul(100))
+    //material.colorNode = vec3(pattern)
+
+    // const pattern = rand(uv())
+    // material.colorNode = vec3(pattern)
+
+    const pattern = rand(uv().mul(100).floor())
+    material.colorNode = vec3(pattern)
+
     const mesh = new THREE.Mesh(geometry, material)
     mesh.rotation.x = - Math.PI * 0.5
     mesh.receiveShadow = true
@@ -93,11 +107,33 @@ renderer.setClearColor(0x111111)
 
     const material = new THREE.MeshStandardNodeMaterial()
 
+    /** Procedural Nodes */
+    //const noise = mx_noise_float(uv().mul(vec3(50, 10)))
+    //material.colorNode = vec3(noise)
+
+    // const noise = mx_noise_float(positionWorld.mul(4))
+    // material.colorNode = vec3(noise)
+
+    const noise = mx_noise_vec3(positionWorld.mul(10))
+    material.colorNode = noise 
+
     const mesh = new THREE.Mesh(geometry, material)
     mesh.castShadow = true
     mesh.receiveShadow = true
     mesh.position.y = 1
+
     scene.add(mesh)
+
+    /** Procedural Nodes  */
+    // Y rotation
+    // const angle = time
+    // const newXZ = rotate(positionLocal.xz, angle)
+    // material.positionNode = vec3(newXZ.x, positionLocal.y, newXZ.y)
+ 
+    // Sine rotation with time 
+    const angle = time.add(positionLocal.y).sin()
+    const newXZ = rotate(positionLocal.xz, angle)
+    material.positionNode = vec3(newXZ.x, positionLocal.y, newXZ.y)
 }
 
 /**
