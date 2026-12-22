@@ -2,7 +2,8 @@ import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { uv } from 'three/tsl'
+import { uv, texture, vec2, rotateUV, triplanarTexture, positionLocal, normalLocal,
+    positionWorld, normalWorld, float, mix, materialColor, oscSine, mul, time} from 'three/tsl'
 
 /**
  * Base
@@ -80,16 +81,47 @@ renderer.inspector = new Inspector()
 {
     const geometry = new THREE.PlaneGeometry(10, 10, 10, 10)
 
-    const material = new THREE.MeshStandardNodeMaterial({ map: uvChecker, transparent: true })
+    const material = new THREE.MeshStandardNodeMaterial(
+    { 
+        //map: uvChecker,
+        color: 'crimson',
+        transparent: true 
+    })
 
     const fade = uv().sub(0.5).length().smoothstep(0.5, 0.2)
     material.opacityNode = fade
+    // material.colorNode = texture(
+    //     uvChecker, 
+    //     rotateUV(uv().mul(4), -1, vec2(0)),
+    //     2
+    /** Changing UV checker properties */
+    uvChecker.wrapS = THREE.MirroredRepeatWrapping
+    uvChecker.wrapT = THREE.MirroredRepeatWrapping
+    uvChecker.repeat.set(3,3)
+    uvChecker.rotation = 1
 
+    /** Oscillation Code */
+    const oscillation = oscSine(time.mul(0.2))
+
+    /** Using the mix node to combine the textures and the color */
+    material.colorNode = mix(
+        texture(uvChecker).rgb, 
+        materialColor,
+        oscillation
+    )
+
+
+    // Tweaks
+    const gui = renderer.inspector.createParameters('Floor')
+    gui.addColor(material, 'color')
+  
     const mesh = new THREE.Mesh(geometry, material)
     mesh.rotation.x = - Math.PI * 0.5
     mesh.receiveShadow = true
     scene.add(mesh)
 }
+
+ 
 
 /**
  * Torus Knot
@@ -109,6 +141,17 @@ renderer.inspector = new Inspector()
     const transformControls = new TransformControls(camera, canvas)
     transformControls.attach(mesh)
     scene.add(transformControls.getHelper())
+
+
+    /** Tri Planar Texture */
+    material.colorNode = triplanarTexture(
+        texture(uvChecker),
+        null, 
+        null, 
+        float(1),
+        positionWorld,
+        normalWorld
+    )
 
     transformControls.addEventListener('dragging-changed', (event) =>
     {
