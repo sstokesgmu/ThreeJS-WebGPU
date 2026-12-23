@@ -2,8 +2,11 @@ import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { uv, texture, vec2, rotateUV, triplanarTexture, positionLocal, normalLocal,
-    positionWorld, normalWorld, float, mix, materialColor, oscSine, mul, time} from 'three/tsl'
+import { uv, texture, vec2, vec4, rotateUV, triplanarTexture, positionLocal, normalLocal,
+    positionWorld, normalWorld, float, mix, materialColor, oscSine, mul, time,
+    blendDodge, blendBurn, blendColor,
+    saturation, grayscale, hue
+} from 'three/tsl'
 
 /**
  * Base
@@ -104,12 +107,36 @@ renderer.inspector = new Inspector()
     const oscillation = oscSine(time.mul(0.2))
 
     /** Using the mix node to combine the textures and the color */
-    material.colorNode = mix(
+    /*material.colorNode = mix(
         texture(uvChecker).rgb, 
         materialColor,
         oscillation
-    )
+    )*/ 
 
+    /** Blend Dodge */
+    //material.colorNode = blendDodge(texture(uvChecker).rgb, materialColor)
+
+    /** Blend Burn */
+    //material.colorNode = blendBurn(texture(uvChecker).rgb, materialColor)
+
+    /** Blend Color */
+    /*material.colorNode = blendColor(
+      vec4(texture(uvChecker).rgb, 0.7),
+      vec4(materialColor, 0.5)
+    )*/ 
+
+    
+    /** Saturation */
+    //material.colorNode = saturation(texture(uvChecker).rgb, oscillation.mul(2))
+
+    /** Grayscale and Luminance */
+    //material.colorNode = grayscale(texture(uvChecker).rgb)
+
+    /** Virbrance */
+    //material.colorNode = vibrance(texture(uvChecker).rgb, oscillation)
+    
+    /** Hue */
+    material.colorNode = hue(texture(uvChecker).rgb, time)
 
     // Tweaks
     const gui = renderer.inspector.createParameters('Floor')
