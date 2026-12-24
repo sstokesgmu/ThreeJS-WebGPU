@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { uv, Fn, vec2, vec3, float, sub, div, oneMinus} from 'three/tsl'
+import { uv, Fn, Discard, Loop, assign, If, not , and, lessThanEqual, vec2, vec3, float, int, bool, sub, div, mul, add, oneMinus} from 'three/tsl'
 
 /**
  * Base
@@ -74,6 +74,76 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 renderer.setClearColor(0x111111)
 renderer.inspector = new Inspector()
 
+
+
+    /** Draw and Circle on the Floor */
+  
+    const circle = Fn(({
+      coordinates = uv(),
+      center = vec2(0.5), 
+      radius = float(0.25), 
+      thickness = float(0.02),
+      inverted = bool(false),
+      discarded = bool(false)  
+    } ) => 
+    {
+      const distanceToCenter = coordinates.distance(center)
+      const lineSDF = distanceToCenter.sub(radius)
+      const line = lineSDF.abs().step(thickness.div(2)).oneMinus()
+      
+      /** Adding a If statement node */
+      If(inverted.not(), () => {
+          line.assign(line.oneMinus())
+      })
+
+      /** Making the discarded conditional */ 
+      //If(discarded.and(line.lessThanEqual(0)), () => {
+        //  Discard()
+      //})
+      
+      /** Here's another way to write the discard conditional */
+      Discard(line.lessThanEqual(0).and(discarded))
+
+
+      return line
+    })
+
+
+
+const circles = Fn(({
+  coordinates = uv(),
+  center = vec2(0.5),
+  radius = float(0.03),
+  thickness = float(0.02),
+  inverted = bool(false),
+  discarded = bool(true),
+  count = int(5),
+  span = float(0.1)
+}) =>
+{
+    console.log(`Running the circels function node`) //? Why does this happen twice 
+    const lines = float(0)
+  
+    Loop(count, ({i}) => {
+        lines.addAssign(circle({
+          coordinates,
+          center,
+          radius: radius.add(i.mul(span)), 
+          thickness,
+          inverted: bool(true),
+          discarded: bool(false),
+        }))
+    })
+
+    If(inverted.not(), () => {
+      lines.assign(lines.oneMinus())
+    })
+
+    Discard(lines.lessThanEqual(0).and(discarded))
+
+    return lines
+})
+
 /**
  * Floor
  */
@@ -86,29 +156,20 @@ renderer.inspector = new Inspector()
     material.opacityNode = fade
 
 
-    /** Draw and Circle on the Floor */
-    const circle = Fn(({
-      coordinates = uv(),
-      center = vec2(0.5), 
-      radius = float(0), 
-      thickness = float(0.02)} ) => 
-    {
-      const distanceToCenter = coordinates.distance(center)
-      const lineSDF = distanceToCenter.sub(radius)
-      const line = lineSDF.abs().step(thickness.div(2)).oneMinus()
-      
-
-      return line
-    })
-    material.colorNode = vec3(circle({radius: float(0.1)}))
-
     
+    material.colorNode = vec3(circle({ radius: float(0.25)
+    }))
+
+    material.colorNode = vec3(circles({ inverted: bool(false), discarded: bool(false) }))
+
 
     const mesh = new THREE.Mesh(geometry, material)
     mesh.rotation.x = - Math.PI * 0.5
     mesh.receiveShadow = true
     scene.add(mesh)
 }
+
+
 
 /**
  * Torus Knot
