@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { uv } from 'three/tsl'
+import { uv, time, uniform, attribute, uniformArray, positionWorld,  fract, sub, vec2  } from 'three/tsl'
 
 /**
  * Base
@@ -73,18 +73,28 @@ renderer.setSize(sizes.width, sizes.height)
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 renderer.setClearColor(0x111111)
 renderer.inspector = new Inspector()
+const gui = renderer.inspector.createParameters(' Torus Knot ')
 
 /**
  * Floor
  */
 {
     const geometry = new THREE.PlaneGeometry(10, 10, 10, 10)
+    const count = geometry.attributes.position.count
+    const randomArray = new Float32Array(count)
 
+    for(let i = 0; i < count; i++)
+      randomArray[i] = Math.random()
+  
+    const randomBuffer = new THREE.BufferAttribute(randomArray, 1)
+    geometry.setAttribute('random', randomBuffer)
+
+    const random = attribute("random")
+    
     const material = new THREE.MeshStandardNodeMaterial({ map: uvChecker, transparent: true })
-
     const fade = uv().sub(0.5).length().smoothstep(0.5, 0.2)
     material.opacityNode = fade
-
+    material.colorNode = random
     const mesh = new THREE.Mesh(geometry, material)
     mesh.rotation.x = - Math.PI * 0.5
     mesh.receiveShadow = true
@@ -98,6 +108,36 @@ renderer.inspector = new Inspector()
     const geometry = new THREE.TorusKnotGeometry(0.5, 0.24, 128, 32)
 
     const material = new THREE.MeshStandardNodeMaterial()
+    const frequencies = uniform(new THREE.Vector2(2, 0.25))
+
+    //const _color = uniform(new THREE.Color('crimson'))
+    
+    const colors = uniformArray([
+      new THREE.Color(0x0b5d79),
+      new THREE.Color(0x5ed6c2),
+      new THREE.Color(0xfeedaa),
+      new THREE.Color(0xfc8f74),
+      new THREE.Color(0xcf2c65)
+    ])
+    
+    //const pattern = positionWorld.y 
+      //      .mul(frequencies.x) .sub(time.mul(frequencies.y)) 
+        //    .fract()  
+    const pattern = positionWorld.y 
+      .mul(frequencies.x)
+      .sub(time.mul(frequencies.y))
+      .fract()
+      .mul(5)
+      .floor()
+      .toInt()
+
+    gui.add(frequencies.value, 'x', 0, 10, 0.01).name("positionFrequency")
+    gui.add(frequencies.value, 'y', 0, 10, 0.01).name("timeFrequency")
+    //gui.addColor(_color, 'value').name('color')
+    //material.colorNode = _color.mul(pattern)
+
+    material.colorNode = colors.element(pattern)
+
 
     const mesh = new THREE.Mesh(geometry, material)
     mesh.castShadow = true
