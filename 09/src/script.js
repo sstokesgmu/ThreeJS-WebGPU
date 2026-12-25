@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { uv } from 'three/tsl'
+import { uv, Fn, vec2, vec3,float, mul, fract, atan, add, addAssign, sub, checker, distance, abs} from 'three/tsl'
 
 /**
  * Base
@@ -37,6 +37,26 @@ window.addEventListener('resize', () =>
     renderer.setSize(sizes.width, sizes.height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 })
+
+/**
+* Uv coordinates on a plane  
+*/
+
+const uvPattern = Fn(()=> {
+  return uv() 
+})
+
+
+/**
+ * Radial Gradiant 
+ */
+
+const radialGradiant = Fn(()=>{
+  const polarUv = uv().sub(0.5) //Subtracting 0.5 shifts coordinates (0,0) from the left corner to the center of the plane
+  const angle = atan(polarUv.x, polarUv.y) // Turn the coordinates into angles
+  return vec3(angle.add(PI).div(TWO_PI))
+})
+
 
 /**
  * Camera
@@ -87,17 +107,48 @@ renderer.inspector = new Inspector()
 /**
  * Patterns
  */
-// Geometry
-const geometry = new THREE.PlaneGeometry(2, 2, 1, 1)
+{
+  // Geometry
+  const geometry = new THREE.PlaneGeometry(2, 2, 1, 1)
 
-// Material
-const material = new THREE.MeshBasicNodeMaterial()
+  // Material
+  const material = new THREE.MeshBasicNodeMaterial()
 
-// Mesh
-const mesh = new THREE.Mesh(geometry, material)
-mesh.position.y = 1
-scene.add(mesh)
+  /** Uv uvPatterns */
+  const result = uvPattern()
+  //material.colorNode = vec3(result.x, result.y, 1)
 
+  const gradiant = uvPattern()
+  //material.colorNode = vec3(gradiant.x.mul(10).fract())
+
+  // Checker pattern 
+  /**const checker = uvPattern()
+  const x = checker.x.mul(10).fract().step(0.5)
+  const y = checker.y.mul(10).fract().step(0.5)
+  material.colorNode = vec3(add(x, y)).sub(1).abs()
+  */
+
+  // Easier way to write Checker Pattern 
+  //material.colorNode = vec3(checker(uv().mul(10)))
+
+  // Pattern 5
+  // Using distance node 
+  //material.colorNode = vec3(uv().distance(vec2(0.5)))
+
+  // Using the length node, and subtraction which shifts the space 
+  //material.colorNode = vec3(uv().sub(0.5).length())
+
+  // Removing the subtraction  
+  //material.colorNode = vec3(uv().distance(0.5))
+
+  //Radial Gradiant 
+  material.colorNode = radialGradiant()
+  
+  // Mesh
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.position.y = 1
+  scene.add(mesh)
+}
 /**
  * Animate
  */
