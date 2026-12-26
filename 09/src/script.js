@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { uv, Fn, vec2, vec3,float, mul, fract, atan, 
-  add, sub, checker, distance, abs, floor, hash, int, PI, TWO_PI} from 'three/tsl'
+import { uv, Fn, vec2, vec3, float, time, mul, fract, atan, 
+  add, sub, checker, distance, abs, floor, hash, int, cos, mx_noise_float, mx_worley_noise_float, PI, TWO_PI} from 'three/tsl'
 
 /**
  * Base
@@ -69,6 +69,32 @@ const pseudoRandom = Fn(({subdivisions = int(10)}) => {
   const gridUv = uv().mul(subdivisions).floor()
   const random = hash(gridUv.x.mul(subdivisions).add(gridUv.y))
   return vec3(random)
+})
+
+// Perlin Noise 
+const perlinNoise = Fn(() => {
+  //We could add a paramter called frequency to give the user the ability to change the frequency
+  const perlinNoise = mx_noise_float(uv().mul(5))
+  return vec3(perlinNoise.mul(6).add(time).fract().step(0.8))
+})
+
+export const palette = /*@__PURE__*/ Fn( ( [ t, a, b, c, d ] ) => {
+
+	return a.add( b.mul( cos( mul( 6.283185, c.mul( t ).add( d ) ) ) ) );
+
+}, { t: 'float', a: 'vec3', b: 'vec3', c: 'vec3', d: 'vec3', return: 'vec3' } );
+
+//Worley Noise 
+const  worleyNoise = Fn(() => {
+  const worleyUv = uv().mul(10)
+  const worleyNoise = mx_worley_noise_float(vec3(worleyUv, time)).pow(2)
+  return palette(
+    worleyNoise, 
+    vec3(0.5, 0.3, 0.4),
+    vec3(0.9, 0.5, 0.4),
+    vec3(1.0, 1.0, 1.0),
+    vec3(0.0, 0.1, 0.2)
+  )
 })
 
 /**
@@ -158,7 +184,13 @@ renderer.inspector = new Inspector()
   //material.colorNode = radialGradiant()
   
   //Psuedo Random 
-  material.colorNode = pseudoRandom({subdivisions:int(15)})
+  //material.colorNode = pseudoRandom({subdivisions:int(15)})
+
+  //Perlin Noise
+  //material.colorNode = perlinNoise()
+
+  //Worley Noise 
+  material.colorNode = worleyNoise()
 
   // Mesh
   const mesh = new THREE.Mesh(geometry, material)
