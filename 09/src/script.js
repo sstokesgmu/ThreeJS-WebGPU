@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { uv, Fn, vec2, vec3,float, mul, fract, atan, add, addAssign, sub, checker, distance, abs} from 'three/tsl'
+import { uv, Fn, vec2, vec3,float, mul, fract, atan, 
+  add, sub, checker, distance, abs, floor, hash, int, PI, TWO_PI} from 'three/tsl'
 
 /**
  * Base
@@ -57,6 +58,18 @@ const radialGradiant = Fn(()=>{
   return vec3(angle.add(PI).div(TWO_PI))
 })
 
+// Colorful gradiant by cell  
+const colorGradiant = Fn(() => {
+  const gridUv = uv().mul(10).floor()
+  return vec3(gridUv.div(10), 0)
+})
+
+// "pseudo Randomness" since reloading will provide the same output 
+const pseudoRandom = Fn(({subdivisions = int(10)}) => {
+  const gridUv = uv().mul(subdivisions).floor()
+  const random = hash(gridUv.x.mul(subdivisions).add(gridUv.y))
+  return vec3(random)
+})
 
 /**
  * Camera
@@ -115,10 +128,10 @@ renderer.inspector = new Inspector()
   const material = new THREE.MeshBasicNodeMaterial()
 
   /** Uv uvPatterns */
-  const result = uvPattern()
+  //const result = uvPattern()
   //material.colorNode = vec3(result.x, result.y, 1)
 
-  const gradiant = uvPattern()
+  //const gradiant = uvPattern()
   //material.colorNode = vec3(gradiant.x.mul(10).fract())
 
   // Checker pattern 
@@ -142,8 +155,11 @@ renderer.inspector = new Inspector()
   //material.colorNode = vec3(uv().distance(0.5))
 
   //Radial Gradiant 
-  material.colorNode = radialGradiant()
+  //material.colorNode = radialGradiant()
   
+  //Psuedo Random 
+  material.colorNode = pseudoRandom({subdivisions:int(15)})
+
   // Mesh
   const mesh = new THREE.Mesh(geometry, material)
   mesh.position.y = 1
