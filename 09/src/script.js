@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Inspector } from 'three/addons/inspector/Inspector.js'
-import { uv, Fn, vec2, vec3, float, time, mul, fract, atan, 
-  add, sub, checker, distance, abs, floor, hash, int, cos, mx_noise_float, mx_worley_noise_float, PI, TWO_PI} from 'three/tsl'
+import { uv, Fn, mix, color, vec2, vec3, struct, float, time, mul, fract, atan, 
+  add, sub, checker, distance, abs, floor, parallaxUV, hash, int, cos, mx_noise_float, mx_worley_noise_float, PI, TWO_PI} from 'three/tsl'
 
 /**
  * Base
@@ -77,12 +77,39 @@ const perlinNoise = Fn(() => {
   const perlinNoise = mx_noise_float(uv().mul(5))
   return vec3(perlinNoise.mul(6).add(time).fract().step(0.8))
 })
-
 export const palette = /*@__PURE__*/ Fn( ( [ t, a, b, c, d ] ) => {
 
 	return a.add( b.mul( cos( mul( 6.283185, c.mul( t ).add( d ) ) ) ) );
 
 }, { t: 'float', a: 'vec3', b: 'vec3', c: 'vec3', d: 'vec3', return: 'vec3' } );
+
+
+//Pattern 10: LillyPads on Water()
+const waterCaustics = Fn(({_causticInput = float(6)}) => {
+  const depthUv = parallaxUV(uv(), 0.5).xy
+  const causticInput = vec3(depthUv.mul(_causticInput), time.mul(0.3))
+  const causticsNoise = mx_worley_noise_float(causticInput).pow(6) //? Why does pow 6 invert the 
+  const depthColor = mix(color(0x1b3956), color(0x11eeff), causticsNoise)
+  return vec3(depthColor)
+})
+
+const Foam = struct({effect: 'vec3', color: 'vec3'})
+const foamEffect = Fn(() => {
+  const foamInput = vec3(uv().mul(5), time.mul(0.1))
+  const foamNoise = mx_noise_float(foamInput)
+  const foamMask = foamNoise.abs().step(0.05).oneMinus()
+  const foaamColor = color(0xe5f7ff)
+  return Foam (vec3(foamMask), foaamColor)
+})
+
+const LilyPads = struct({mask: 'vec3', color: 'vec3'})
+const lilyPads = Fn(() => {
+  const lilyPadInput = uv().mul(4).add(6)
+  const lilyPadNoise = mx_worley_noise_float(lilyPadInput)
+  const lilyPadMask = lilyPadNoise.step(0.4).oneMinus()
+  const lilyPadColor = mix(color(0xd7e689), color(0x329a89), lilyPadNoise.div(.4))
+  return LilyPads(lilyPadMask,lilyPadColor.mul(lilyPadMask))
+})
 
 //Worley Noise 
 const  worleyNoise = Fn(() => {
@@ -178,10 +205,10 @@ renderer.inspector = new Inspector()
   //material.colorNode = vec3(uv().sub(0.5).length())
 
   // Removing the subtraction  
-  //material.colorNode = vec3(uv().distance(0.5))
+  // material.colorNode = vec3(uv().distance(0.5))
 
   //Radial Gradiant 
-  //material.colorNode = radialGradiant()
+  // material.colorNode = radialGradiant()
   
   //Psuedo Random 
   //material.colorNode = pseudoRandom({subdivisions:int(15)})
@@ -190,8 +217,17 @@ renderer.inspector = new Inspector()
   //material.colorNode = perlinNoise()
 
   //Worley Noise 
-  material.colorNode = worleyNoise()
+  //material.colorNode = worleyNoise()
 
+  //LillyPads on Water 
+  //material.colorNode = waterCaustics()
+  //material.colorNode = foamEffect()
+  //material.colorNode = lilyPads()
+  const foam = foamEffect().toVar()
+  const lilypads = lilyPads().toVar() 
+  let final = mix(waterCaustics(), foam.get('color'), foam.get('effect'))
+  final = mix(final, lilypads.get('color'), lilypads.get('mask'))
+  material.colorNode = final
   // Mesh
   const mesh = new THREE.Mesh(geometry, material)
   mesh.position.y = 1
