@@ -64,7 +64,25 @@ const renderer = new THREE.WebGPURenderer({
     canvas: canvas,
     antialias: true
 })
-renderer.toneMapping = THREE.ACESFilmicToneMapping
+
+//Adding Tone mapping object and a tone mapping list
+const toneMappingList = {
+  None: THREE.NoToneMapping,
+  Linear: THREE.LinearToneMapping,
+  Reinhard: THREE.ReinhardToneMapping,
+  Cineon: THREE.CineonToneMapping,
+  ACESFilmic: THREE.ACESFilmicToneMapping,
+  AgX: THREE.AgXToneMapping,
+  Neutral: THREE.NeutralToneMapping
+}
+
+const toneMapping = {
+  value: 'Cineon'
+}
+
+
+renderer.toneMapping = toneMappingList[toneMapping.value]
+renderer.toneMappingExposure = 3
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 renderer.setSize(sizes.width, sizes.height)
@@ -72,6 +90,12 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 renderer.setClearColor(0x111111)
 renderer.inspector = new Inspector()
 
+//Adding renderer GUI to handle tone mapping 
+const rendererGUI = renderer.inspector.createParameters("Renderer")
+rendererGUI.add(toneMapping, 'value', Object.keys(toneMappingList)).name('toneMapping')
+          .onChange(value => renderer.toneMapping = toneMappingList[ value ])
+
+rendererGUI.add(renderer, 'toneMappingExposure', 1, 10, 0.01)
 /**
  * Post processing
  */
