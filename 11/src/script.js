@@ -4,10 +4,13 @@ import { Inspector } from 'three/addons/inspector/Inspector.js'
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js'
-import { pass, uv, texture, vec2, time,  mul, sin, color, convertToTexture } from 'three/tsl'
+import {mrt,output, renderOutput, uniform,  normalWorld, pass, uv, texture, vec2, time,  mul, sin, color, convertToTexture } from 'three/tsl'
 import { chromaticAberration } from 'three/examples/jsm/tsl/display/ChromaticAberrationNode.js'
 import { pixelationPass } from 'three/examples/jsm/tsl/display/PixelationPassNode.js'
 import { sobel } from 'three/examples/jsm/tsl/display/SobelOperatorNode.js'
+import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js'
+import { shatter } from './ShatterNode.js'
+
 /**
  * Base
  */
@@ -103,18 +106,26 @@ rendererGUI.add(renderer, 'toneMappingExposure', 1, 10, 0.01) //? How come here 
 /**
  * Post processing
  */
+const postProcessingGUI = renderer.inspector.createParameters("Post-Processing")
+
+
 const renderPipeline = new THREE.RenderPipeline(renderer)
 //Scene pass 
 //(Future note some imported passed handle the scenePass internallly so we can technically 
 //comment this out)
 const scenePass = pass(scene, camera)
-renderPipeline.outputNode = scenePass
+scenePass.setMRT(mrt({
+  output: output, 
+  normal: normalWorld
+}))
+renderPipeline.outputNode = scenePass.getTextureNode('output')
+
 
 //Bloom pass
-const bloomPass = bloom(renderPipeline.outputNode)
-bloomPass.threshold.value = 0.25
-bloomPass.strength.value = 1
-renderPipeline.outputNode = renderPipeline.outputNode.add(bloomPass)
+//const bloomPass = bloom(renderPipeline.outputNode)
+//bloomPass.threshold.value = 0.25
+//bloomPass.strength.value = 1
+//renderPipeline.outputNode = renderPipeline.outputNode.add(bloomPass)
 
 //Post-processing debuging 
 //const postProcessingGUI = renderer.inspector.createParameters("Post-Processing")
@@ -146,14 +157,55 @@ renderPipeline.outputNode = renderPipeline.outputNode.add(bloomPass)
 //First Custom Pass : Creating a Drunk effect 
 
 //renderPipeline.outputNode = renderPipeline.outputNode.mul(color('aquamarine'))
-const drunkTexture = convertToTexture(renderPipeline.outputNode)
-const waveUV = vec2(uv().x, 
-  uv().y.add(uv().x.
-    add(time.mul(0.2)).mul(7).sin().mul(0.1))
+//Drunk Effect Pass 
+//const drunkTexture = convertToTexture(renderPipeline.outputNode)
+//const waveUV = vec2(uv().x, 
+  //uv().y.add(uv().x.
+    //add(time.mul(0.2)).mul(7).sin().mul(0.1))
   
-)
-renderPipeline.outputNode = texture(drunkTexture, waveUV).mul(color('aquamarine'))
+//)
+//renderPipeline.outputNode = texture(drunkTexture, waveUV).mul(color('aquamarine'))
 
+//Shatter Pass
+
+const subdivision = uniform(3)
+const seed = uniform(18, 'int')
+const progress = uniform(0.5)
+const thickness = uniform(0.02)
+const _color = uniform(color(0xff824d))
+const colorStrength = uniform(3)
+const offsetStrength = uniform(0.06)
+const shatterPass = shatter(
+  renderPipeline.outputNode, 
+  subdivision, 
+  seed,
+  progress,
+  thickness,
+  _color,
+  colorStrength,
+  offsetStrength
+)
+renderPipeline.outputNode = shatterPass
+
+//FXAA  Pass 
+const fxaaPass = fxaa(renderPipeline.outputNode)
+renderPipeline.outputNode = fxaaPass
+
+//Shatter Pass Debug UI 
+const shatterGui = postProcessingGUI.addFolder('Shatter')
+shatterGui.add(subdivision, 'value', 1, 10, 1).name('subdivision')
+shatterGui.add(seed, 'value', 0, 100, 1).name('seed')
+shatterGui.add(progress, 'value', 0, 1, 0.001).name('progress')
+shatterGui.add(thickness, 'value', 0, 0.05, 0.0001).name('thickness')
+shatterGui.addColor(_color, 'value').name('color')
+shatterGui.add(colorStrength, 'value', 1, 10, 0.01).name('colorStrength')
+shatterGui.add(offsetStrength, 'value', 0, 0.2, 0.0001).name('offsetStrength')
+
+//Adding another bloom pass
+const bloomPass = bloom(renderPipeline.outputNode)
+bloomPass.threshold.value = 0.25
+bloomPass.strength = 1 
+renderPipeline.outputNode = renderPipeline.outputNode.add(bloomPass)
 
 /**
  * Floor
